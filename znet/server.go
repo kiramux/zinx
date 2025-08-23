@@ -40,7 +40,7 @@ func (s *Server) Start() {
 		}
 		fmt.Println("start Zinx server succ, ", s.Name, "succ, Listening...")
 
-		// 3. 阻塞地等待客户端链接，处理客户端链接业务（读写）
+		// 3. 阻塞地等待客户端连接，处理客户端连接业务（读写）
 
 		go func() {
 			for {
@@ -50,7 +50,7 @@ func (s *Server) Start() {
 					continue
 				}
 
-				// 已经与客户端建立链接，做一些业务，做一个最基本的最大为 512 字节长度的回显业务
+				// 已经与客户端建立连接，做一些业务，做一个最基本的最大为 512 字节长度的回显业务
 				go func() {
 					for {
 						buf := make([]byte, 512)
@@ -75,7 +75,7 @@ func (s *Server) Start() {
 
 // 停止服务器
 func (s *Server) Stop() {
-	// TODO 将一些服务器资源、状态或者一些已经开辟的链接信息 停止或者回收。
+	// TODO 将一些服务器资源、状态或者一些已经开辟的连接信息 停止或者回收。
 }
 
 // 运行服务器
