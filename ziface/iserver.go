@@ -7,5 +7,5 @@ type IServer interface {
 	// 停止服务器
 	Stop()
 	// 运行服务器
-	Server()
+	Serve()
 }
