@@ -3,6 +3,7 @@ package znet
 import (
 	"fmt"
 	"net"
+	"zinx/utils"
 	"zinx/ziface"
 )
 
@@ -22,8 +23,12 @@ type Server struct {
 
 // 启动服务器
 func (s *Server) Start() {
-
-	fmt.Printf("[Start] Server Listener at IP : %s, Port %d, is starting\n", s.Ip, s.Port)
+	fmt.Printf("[Zinx] Server Name: %s, listener at IP: %s, Port: %d is starting\n",
+		s.Name, s.Ip, s.Port)
+	fmt.Printf("[Zinx] Version %s, MaxConn: %d, MaxPackageSize: %d\n",
+		utils.GlobalObject.Version,
+		utils.GlobalObject.MaxConn,
+		utils.GlobalObject.MaxPackageSize)
 
 	go func() {
 		// 1. 获取一个 TCP 的 Addr
@@ -87,10 +92,10 @@ func (s *Server) AddRouter(router ziface.IRouter) {
 // 初始化server模块的方法
 func NewServer(name string) ziface.IServer {
 	s := &Server{
-		Name:      name,
+		Name:      utils.GlobalObject.Name,
 		IpVersion: "tcp4",
-		Ip:        "0.0.0.0",
-		Port:      8999,
+		Ip:        utils.GlobalObject.Host,
+		Port:      utils.GlobalObject.TcpPort,
 		Router:    nil,
 	}
 	return s
