@@ -65,5 +65,5 @@ func init() {
 	}
 
 	// 尝试从 conf/zinx.json 加载一些用户自定义的参数
-	GlobalObject.Reload()
+	// GlobalObject.Reload()
 }
