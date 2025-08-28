@@ -14,8 +14,8 @@ type IConnection interface {
 	GetConnID() uint32
 	// 获取远程客户端的 TCP 状态 IP port
 	RemoteAddr() net.Addr
-	// 发送数据，将数据发送给远程客户端
-	Send([]byte) error
+	// 提供一个 SendMsg 方法，将我们要发送给客户端的数据，先封包，再发送
+	SendMsg(msgId uint32, data []byte) error
 }
 
 // 定义一个处理连接业务的方法

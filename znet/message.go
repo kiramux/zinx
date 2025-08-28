@@ -6,6 +6,16 @@ type Message struct {
 	Data    []byte // 消息的内容
 }
 
+// 创建一个 Message 消息包
+func NewMsgPackage(id uint32, data []byte) *Message {
+	return &Message{
+		Id:      id,
+		DataLen: uint32(len(data)),
+		Data:    data,
+	}
+
+}
+
 // 获取消息的 ID
 func (m *Message) GetMsgId() uint32 {
 	return m.Id

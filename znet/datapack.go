@@ -22,7 +22,7 @@ func (dp *DataPack) GetHeadLen() uint32 {
 }
 
 // 封包方法
-// |len|ID|data|
+// len | ID | data
 func (dp *DataPack) Pack(msg ziface.IMessage) ([]byte, error) {
 	// 创建一个存放 byte 字节的缓冲
 	dataBuff := bytes.NewBuffer([]byte{})
