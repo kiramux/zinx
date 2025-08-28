@@ -1,0 +1,7 @@
+{
+    "Name": "Zinx V0.5 demoServerApp",
+    "Version": "V0.5",
+    "Host": "0.0.0.0",
+    "TcpPort": 8999,
+    "MaxConn": 3
+}
