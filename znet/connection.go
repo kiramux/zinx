@@ -25,8 +25,8 @@ type Connection struct {
 	// 告知当前连接已经退出/停止的 channel
 	ExitChan chan bool
 
-	// 该连接处理方法Router
-	Router ziface.IRouter
+	// 消息的管理 MsgID 和对应的处理业务 API 关系
+	MsgHandler ziface.MsgHandle
 }
 
 // 连接的读业务方法
@@ -81,12 +81,9 @@ func (c *Connection) StartReader() {
 			msg:  msg,
 		}
 
-		// 执行注册的路由方法
-		go func(request ziface.IRequest) {
-			c.Router.PreHandle(request)
-			c.Router.Handle(request)
-			c.Router.PostHandle(request)
-		}(&req)
+		// 从路由中，找到注册绑定的 Conn 对应的 router 调用
+		// 根据绑定好的 MsgID 找到对应处理 API 业务 执行
+		go c.MsgHandler.DoMsgHandler(&req)
 
 	}
 }
@@ -155,13 +152,13 @@ func (c *Connection) SendMsg(msgId uint32, data []byte) error {
 }
 
 // 初始化连接模块的方法
-func NewConnection(conn *net.TCPConn, connID uint32, router ziface.IRouter) *Connection {
+func NewConnection(conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle) *Connection {
 	c := &Connection{
-		Conn:     conn,
-		ConnID:   connID,
-		Router:   router,
-		isClosed: false,
-		ExitChan: make(chan bool, 1),
+		Conn:       conn,
+		ConnID:     connID,
+		MsgHandler: msgHandler,
+		isClosed:   false,
+		ExitChan:   make(chan bool, 1),
 	}
 	return c
 }
