@@ -17,8 +17,8 @@ type Server struct {
 	Ip string
 	// 服务器监听的端口
 	Port int
-	// 当前的 Server 添加一个 router , server 注册的连接对应的处理业务
-	Router ziface.IRouter
+	// 当前 server 的消息管理模块，用来绑定 MsgID 和对应的处理业务 API 关系
+	MsgHandler ziface.MsgHandle
 }
 
 // 启动服务器
@@ -59,7 +59,7 @@ func (s *Server) Start() {
 				}
 
 				// 将处理新连接的业务方法和 conn 绑定，得到连接模块
-				dealConn := NewConnection(conn, cid, s.Router)
+				dealConn := NewConnection(conn, cid, s.MsgHandler)
 				cid++
 
 				// 启动当前的连接业务处理
@@ -84,19 +84,19 @@ func (s *Server) Serve() {
 	select {}
 }
 
-func (s *Server) AddRouter(router ziface.IRouter) {
-	s.Router = router
+func (s *Server) AddRouter(msgID uint32, router ziface.IRouter) {
+	s.MsgHandler.AddRouter(msgID, router)
 	fmt.Println("Add Router Succ!!")
 }
 
 // 初始化server模块的方法
 func NewServer(name string) ziface.IServer {
 	s := &Server{
-		Name:      utils.GlobalObject.Name,
-		IpVersion: "tcp4",
-		Ip:        utils.GlobalObject.Host,
-		Port:      utils.GlobalObject.TcpPort,
-		Router:    nil,
+		Name:       utils.GlobalObject.Name,
+		IpVersion:  "tcp4",
+		Ip:         utils.GlobalObject.Host,
+		Port:       utils.GlobalObject.TcpPort,
+		MsgHandler: NewMsgHandle(),
 	}
 	return s
 }
