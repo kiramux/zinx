@@ -22,17 +22,19 @@ type Connection struct {
 	// 当前的连接状态
 	isClosed bool
 
-	// 告知当前连接已经退出/停止的 channel
+	// 告知当前连接已经退出/停止的 channel，由 Reader 告知 Writer 退出
 	ExitChan chan bool
 
+	// 无缓冲的管道，用于读写 Goroutine 之间的消息痛心
+	msgChan chan []byte
 	// 消息的管理 MsgID 和对应的处理业务 API 关系
 	MsgHandler ziface.MsgHandle
 }
 
 // 连接的读业务方法
 func (c *Connection) StartReader() {
-	fmt.Println("Reader goroutine is running...")
-	defer fmt.Println("connId = ", c.ConnID, "Reader is exited, remote addr is", c.RemoteAddr().String())
+	fmt.Println("[Reader goroutine is running]")
+	defer fmt.Println("[Reader is exited], connId = ", c.ConnID, " , remote addr is", c.RemoteAddr().String())
 	defer c.Stop()
 
 	for {
@@ -88,11 +90,36 @@ func (c *Connection) StartReader() {
 	}
 }
 
+/*
+	写消息的 goroutine ，专门给发送客户端消息的模块
+*/
+
+func (c *Connection) StartWriter() {
+	fmt.Println("[Writer goroutine is running]")
+	defer fmt.Println("[conn Writer exit!]", c.RemoteAddr().String())
+
+	// 不断地阻塞 等待 channel 的消息，写给客户端
+	for {
+		select {
+		case data := <-c.msgChan:
+			// 有数据要写给客户端
+			if _, err := c.Conn.Write(data); err != nil {
+				fmt.Println("Send data error,", err)
+				return
+			}
+		case <-c.ExitChan:
+			// 代表 Reader 已经退出，此时 Writer 也要退出
+			return
+		}
+	}
+}
+
 func (c *Connection) Start() {
 	fmt.Println("Conn Start() ... ConnID = ", c.ConnID)
 	// 启动从当前连接的读数据的业务
 	go c.StartReader()
-	// TODO 从当前连接写数据的业务
+	// 启动从当前连接写数据的业务
+	go c.StartWriter()
 }
 
 // 停止连接 结束当前连接的工作
@@ -108,8 +135,11 @@ func (c *Connection) Stop() {
 
 	// 关闭 socket 连接
 	c.Conn.Close()
+	// 告知 Writer 关闭
+	c.ExitChan <- true
 	// 回收资源，关闭 channel
 	close(c.ExitChan)
+	close(c.msgChan)
 }
 
 // 获取当前连接的绑定 socket conn
@@ -142,12 +172,8 @@ func (c *Connection) SendMsg(msgId uint32, data []byte) error {
 		return errors.New("Pack msg error")
 	}
 
-	// 将数据发送给客户端
-	if _, err := c.Conn.Write(binaryData); err != nil {
-		fmt.Println("Write msg id ", msgId, " error : ", err)
-		return errors.New("conn Write error")
-	}
-
+	// 将数据发送给 msgChan ，等于发给 StartWriter()
+	c.msgChan <- binaryData
 	return nil
 }
 
@@ -158,6 +184,7 @@ func NewConnection(conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle
 		ConnID:     connID,
 		MsgHandler: msgHandler,
 		isClosed:   false,
+		msgChan:    make(chan []byte),
 		ExitChan:   make(chan bool, 1),
 	}
 	return c
