@@ -68,7 +68,7 @@ func (mh *MsgHandle) StartWorkerPool() {
 	}
 }
 
-// 启动一个 Worker 工作流程
+// 启动一个 Worker 工作流程。不对外暴露
 func (mh *MsgHandle) StartOneWorker(workerID int, taskQueue chan ziface.IRequest) {
 	fmt.Println("Worker ID =", workerID, " is started ...")
 
@@ -80,4 +80,18 @@ func (mh *MsgHandle) StartOneWorker(workerID int, taskQueue chan ziface.IRequest
 			mh.DoMsgHandler(request)
 		}
 	}
+}
+
+func (mh *MsgHandle) SendMsgToTaskQueue(request ziface.IRequest) {
+	// 1. 将消息平均分配给不通过的 worker
+	// 根据客户端建立的 ConnID 来分配
+
+	connID := request.GetConnection().GetConnID()
+	workerID := connID % mh.WorkerPoolSize
+	fmt.Println("Add ConnID = ", connID,
+		" request MsgID = ", request.GetMsgID(),
+		" to WorkerID = ", workerID)
+
+	// 2. 将消息发送给对应的 Worker 的 TaskQueue 即可
+	mh.TaskQueue[workerID] <- request
 }
