@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"zinx/utils"
 	"zinx/ziface"
 )
 
@@ -83,9 +84,14 @@ func (c *Connection) StartReader() {
 			msg:  msg,
 		}
 
-		// 从路由中，找到注册绑定的 Conn 对应的 router 调用
-		// 根据绑定好的 MsgID 找到对应处理 API 业务 执行
-		go c.MsgHandler.DoMsgHandler(&req)
+		if utils.GlobalObject.WorkerPoolSize > 0 {
+			// 已经开启了工作池机制，将消息发送给 Worker 工作池处理即可
+			c.MsgHandler.SendMsgToTaskQueue(&req)
+		} else {
+			// 从路由中，找到注册绑定的 Conn 对应的 router 调用
+			// 根据绑定好的 MsgID 找到对应处理 API 业务 执行
+			go c.MsgHandler.DoMsgHandler(&req)
+		}
 
 	}
 }
