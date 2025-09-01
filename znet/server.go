@@ -30,6 +30,9 @@ func (s *Server) Start() {
 		utils.GlobalObject.MaxConn,
 		utils.GlobalObject.MaxPackageSize)
 
+	// 0. 开启消息队列及 Worker 工作流（不需要用 go ）
+	s.MsgHandler.StartWorkerPool()
+
 	go func() {
 		// 1. 获取一个 TCP 的 Addr
 
