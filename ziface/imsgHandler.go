@@ -9,4 +9,6 @@ type MsgHandle interface {
 	DoMsgHandler(request IRequest)
 	// 为消息添加具体的处理逻辑
 	AddRouter(msgID uint32, router IRouter)
+	// 启动 Worker 工作池
+	StartWorkerPool()
 }
