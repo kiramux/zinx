@@ -42,12 +42,32 @@ func (r *HelloZinxRouter) Handle(request ziface.IRequest) {
 
 }
 
+// 创建连接之后执行的钩子函数
+
+func DoConntionBegin(conn ziface.IConnection) {
+	fmt.Println("=====> DoConnectionBegin is Called...")
+	if err := conn.SendMsg(202, []byte("DoConnection BEGIN")); err != nil {
+		fmt.Println(err)
+	}
+}
+
+// 连接断开之前执行的钩子函数
+func DoConntionLost(conn ziface.IConnection) {
+	fmt.Println("=====> DoConnectionLost is Called...")
+	fmt.Println("conn ID = ", conn.GetConnID(), " is lost...")
+}
+
 func main() {
 	// 1. 创建一个 server 句柄，使用 Zinx 的 API
 	s := znet.NewServer("[ZinxV0.9]")
-	// 2. AddRouter
+
+	// 2. 注册连接 Hook 钩子函数
+	s.SetOnConnStart(DoConntionBegin)
+	s.SetOnConnStop(DoConntionLost)
+
+	// 3. AddRouter
 	s.AddRouter(0, &PingRouter{})
 	s.AddRouter(1, &HelloZinxRouter{})
-	// 3. 启动 server
+	// 4. 启动 server
 	s.Serve()
 }
