@@ -14,6 +14,9 @@ import (
 */
 
 type Connection struct {
+	// 当前 Conn 隶属于哪个 server
+	TCPServer ziface.IServer
+
 	// 当前连接的 socket TCP 套接字
 	Conn *net.TCPConn
 
@@ -143,6 +146,10 @@ func (c *Connection) Stop() {
 	c.Conn.Close()
 	// 告知 Writer 关闭
 	c.ExitChan <- true
+
+	// 将当前连接从 ConnMgr 中摘除掉
+	c.TCPServer.GetConnMgr().Remove(c)
+
 	// 回收资源，关闭 channel
 	close(c.ExitChan)
 	close(c.msgChan)
@@ -184,8 +191,9 @@ func (c *Connection) SendMsg(msgId uint32, data []byte) error {
 }
 
 // 初始化连接模块的方法
-func NewConnection(conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle) *Connection {
+func NewConnection(server ziface.IServer, conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle) *Connection {
 	c := &Connection{
+		TCPServer:  server,
 		Conn:       conn,
 		ConnID:     connID,
 		MsgHandler: msgHandler,
@@ -193,5 +201,8 @@ func NewConnection(conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle
 		msgChan:    make(chan []byte),
 		ExitChan:   make(chan bool, 1),
 	}
+
+	// 将 conn 加入到 ConnManager 中
+	c.TCPServer.GetConnMgr().Add(c)
 	return c
 }
