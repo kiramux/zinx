@@ -14,6 +14,9 @@ import (
 */
 
 type Connection struct {
+	// 当前 Conn 隶属于哪个 server
+	TCPServer ziface.IServer
+
 	// 当前连接的 socket TCP 套接字
 	Conn *net.TCPConn
 
@@ -126,6 +129,9 @@ func (c *Connection) Start() {
 	go c.StartReader()
 	// 启动从当前连接写数据的业务
 	go c.StartWriter()
+
+	// 按照开发者注册的 创建连接之后需要调用的处理业务，执行对应 Hook 函数
+	c.TCPServer.CallOnConnStart(c)
 }
 
 // 停止连接 结束当前连接的工作
@@ -139,10 +145,17 @@ func (c *Connection) Stop() {
 
 	c.isClosed = true
 
+	// 调用开发者注册的 销毁连接之前 需要执行的业务 Hook 函数
+	c.TCPServer.CallOnConnStop(c)
+
 	// 关闭 socket 连接
 	c.Conn.Close()
 	// 告知 Writer 关闭
 	c.ExitChan <- true
+
+	// 将当前连接从 ConnMgr 中摘除掉
+	c.TCPServer.GetConnMgr().Remove(c)
+
 	// 回收资源，关闭 channel
 	close(c.ExitChan)
 	close(c.msgChan)
@@ -184,8 +197,9 @@ func (c *Connection) SendMsg(msgId uint32, data []byte) error {
 }
 
 // 初始化连接模块的方法
-func NewConnection(conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle) *Connection {
+func NewConnection(server ziface.IServer, conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle) *Connection {
 	c := &Connection{
+		TCPServer:  server,
 		Conn:       conn,
 		ConnID:     connID,
 		MsgHandler: msgHandler,
@@ -193,5 +207,8 @@ func NewConnection(conn *net.TCPConn, connID uint32, msgHandler ziface.MsgHandle
 		msgChan:    make(chan []byte),
 		ExitChan:   make(chan bool, 1),
 	}
+
+	// 将 conn 加入到 ConnManager 中
+	c.TCPServer.GetConnMgr().Add(c)
 	return c
 }
