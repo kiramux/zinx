@@ -21,6 +21,10 @@ type Server struct {
 	MsgHandler ziface.MsgHandle
 	// 该 server 的连接管理器
 	ConnMgr ziface.IConnManager
+	// 该 Server 创建连接之后自动调用 Hook 函数 --OnConnStart
+	OnConnStart func(conn ziface.IConnection)
+	// 该 Server 销毁连接之后自动调用 Hook 函数 --OnConnStop
+	OnConnStop func(conn ziface.IConnection)
 }
 
 // 启动服务器
@@ -119,4 +123,30 @@ func NewServer(name string) ziface.IServer {
 		ConnMgr:    NewConnManager(),
 	}
 	return s
+}
+
+// 注册 OnConnStart 钩子函数的方法
+func (s *Server) SetOnConnStart(hookFunc func(conn ziface.IConnection)) {
+	s.OnConnStart = hookFunc
+}
+
+// 注册 OnConnStop 钩子函数的方法
+func (s *Server) SetOnConnStop(hookFunc func(conn ziface.IConnection)) {
+	s.OnConnStop = hookFunc
+}
+
+// 调用 OnConnStart 钩子函数的方法
+func (s *Server) CallOnConnStart(conn ziface.IConnection) {
+	if s.OnConnStart != nil {
+		fmt.Println("-----> Call OnConnStart() ...")
+		s.OnConnStart(conn)
+	}
+}
+
+// 调用 OnConnStop 钩子函数的方法
+func (s *Server) CallOnConnStop(conn ziface.IConnection) {
+	if s.OnConnStop != nil {
+		fmt.Println("-----> Call OnConnStop() ...")
+		s.OnConnStop(conn)
+	}
 }

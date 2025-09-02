@@ -129,6 +129,9 @@ func (c *Connection) Start() {
 	go c.StartReader()
 	// 启动从当前连接写数据的业务
 	go c.StartWriter()
+
+	// 按照开发者注册的 创建连接之后需要调用的处理业务，执行对应 Hook 函数
+	c.TCPServer.CallOnConnStart(c)
 }
 
 // 停止连接 结束当前连接的工作
@@ -141,6 +144,9 @@ func (c *Connection) Stop() {
 	}
 
 	c.isClosed = true
+
+	// 调用开发者注册的 销毁连接之前 需要执行的业务 Hook 函数
+	c.TCPServer.CallOnConnStop(c)
 
 	// 关闭 socket 连接
 	c.Conn.Close()
