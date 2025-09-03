@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"sync"
 	"zinx/utils"
 	"zinx/ziface"
 )
@@ -33,6 +34,11 @@ type Connection struct {
 	msgChan chan []byte
 	// 消息的管理 MsgID 和对应的处理业务 API 关系
 	MsgHandler ziface.MsgHandle
+
+	// 连接属性的集合
+	property map[string]interface{}
+	// 保护连接属性的读写锁
+	propertyLock sync.RWMutex
 }
 
 // 连接的读业务方法
@@ -206,9 +212,40 @@ func NewConnection(server ziface.IServer, conn *net.TCPConn, connID uint32, msgH
 		isClosed:   false,
 		msgChan:    make(chan []byte),
 		ExitChan:   make(chan bool, 1),
+		property:   make(map[string]interface{}),
 	}
 
 	// 将 conn 加入到 ConnManager 中
 	c.TCPServer.GetConnMgr().Add(c)
 	return c
+}
+
+// 设置连接属性
+func (c *Connection) SetProperty(key string, value string) {
+	c.propertyLock.Lock()
+	defer c.propertyLock.Unlock()
+
+	c.property[key] = value
+}
+
+// 获取连接属性
+func (c *Connection) GetProperty(key string) (interface{}, error) {
+	c.propertyLock.RLock()
+	defer c.propertyLock.RUnlock()
+
+	// 读取属性
+	if value, ok := c.property[key]; ok {
+		return value, nil
+	} else {
+		return nil, errors.New("no property found. ")
+	}
+}
+
+// 移除连接属性
+func (c *Connection) RemoveProperty(key string) {
+	c.propertyLock.Lock()
+	defer c.propertyLock.Unlock()
+
+	// 删除属性
+	delete(c.property, key)
 }
