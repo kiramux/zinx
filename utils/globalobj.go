@@ -59,7 +59,7 @@ func init() {
 	// 如果配置文件不存在，默认加载的值
 	GlobalObject = &Globalobj{
 		Name:             "ZinxServerApp",
-		Version:          "V0.9",
+		Version:          "V0.10",
 		Host:             "0.0.0.0",
 		TcpPort:          8999,
 		MaxConn:          1000,

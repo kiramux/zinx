@@ -16,6 +16,12 @@ type IConnection interface {
 	RemoteAddr() net.Addr
 	// 提供一个 SendMsg 方法，将我们要发送给客户端的数据，先封包，再发送
 	SendMsg(msgId uint32, data []byte) error
+	// 设置连接属性
+	SetProperty(key string, value string)
+	// 获取连接属性
+	GetProperty(key string) (interface{}, error)
+	// 移除连接属性
+	RemoveProperty(key string)
 }
 
 // 定义一个处理连接业务的方法
